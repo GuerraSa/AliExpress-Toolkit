@@ -74,3 +74,8 @@ Product links keep only `sku_id`; other pages lose the names listed in `TRACKING
 Pushing `vX.Y.Z` runs `release.yml`: the tag must match `@version`, `test.js` must pass, then the release is made with the script attached.
 *Why:* the README's install link and Tampermonkey's updates both read the latest release.
 *Trade-off:* a pushed tag reaches the owner's browser on its own, so it needs the owner's OK.
+
+**#15 — The reviews-tab check runs in a hidden browser, by hand** (2026-12-27)
+`reviews-check.mjs` loads the script with made-up reviews from a local server and scrolls. `scripts/checks.sh` does not run it.
+*Why:* the bug it guards against depends on real layout and scrolling, which `test.js` can't show, and CI has no browser. It never contacts AliExpress, so it can run as often as needed.
+*Trade-off:* a green CI doesn't cover the reviews tab's scrolling: run it after changing that code.

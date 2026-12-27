@@ -44,6 +44,12 @@ The whole script is one file: [`aliexpress-toolkit.user.js`](aliexpress-toolkit.
 node test.js
 ```
 
+To check that the reviews tab keeps loading as you scroll, run it in a hidden browser with made-up reviews. This needs Node 22+ and Chrome, Brave or Edge, and doesn't visit AliExpress:
+
+```sh
+node reviews-check.mjs
+```
+
 To check the script still works on real AliExpress pages (search, product page, reviews tab, bundle redirect, pop-ups), run it in a hidden browser. This needs Node 22+ and Chrome, Brave or Edge:
 
 ```sh

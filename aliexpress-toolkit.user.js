@@ -247,6 +247,7 @@
     let page = 0;
     let totalPages = 1;
     let loading = false;
+    let emptyPage = 0; // a page that comes back empty is retried once, then skipped
 
     const imgsHtml = (urls) => (urls && urls.length ? `<div class="imgs">${urls.map((u) => imgUrl(u) && `<a href="${imgUrl(u)}" target="_blank"><img loading="lazy" src="${imgUrl(u)}"></a>`).join('')}</div>` : '');
 
@@ -274,19 +275,20 @@
           loading = false;
           let data;
           try { data = JSON.parse(res.responseText).data; } catch (e) { data = null; }
-          if (!data) { status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
+          if (!data || (page < data.totalPage && page !== emptyPage && !(data.evaViewList || []).length)) { if (data) emptyPage = page; status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
           totalPages = data.totalPage || 0;
           const s = data.productEvaluationStatistic || {};
           document.getElementById('summary').textContent = `Reviews · ${s.evarageStar || '–'} ★ · ${data.totalNum || 0} reviews`;
           (data.evaViewList || []).forEach(render);
           status.textContent = page >= totalPages ? 'No more reviews.' : 'Loading…';
-          if (status.getBoundingClientRect().top < innerHeight) loadNext(); // fill the screen
+          observer.unobserve(status); observer.observe(status); // it fires only when status enters the zone, so make it look again
         },
         onerror: () => { loading = false; page -= 1; status.textContent = 'Network error. Click here to retry.'; },
       });
     }
 
-    new IntersectionObserver((entries) => entries[0].isIntersecting && loadNext(), { rootMargin: '1500px' }).observe(status);
+    const observer = new IntersectionObserver((entries) => entries.at(-1).isIntersecting && loadNext(), { rootMargin: '1500px' });
+    observer.observe(status);
     loadNext();
   }
 })();
