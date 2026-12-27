@@ -274,19 +274,20 @@
           loading = false;
           let data;
           try { data = JSON.parse(res.responseText).data; } catch (e) { data = null; }
-          if (!data) { status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
+          if (!data || (page < data.totalPage && !(data.evaViewList || []).length)) { status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
           totalPages = data.totalPage || 0;
           const s = data.productEvaluationStatistic || {};
           document.getElementById('summary').textContent = `Reviews · ${s.evarageStar || '–'} ★ · ${data.totalNum || 0} reviews`;
           (data.evaViewList || []).forEach(render);
           status.textContent = page >= totalPages ? 'No more reviews.' : 'Loading…';
-          if (status.getBoundingClientRect().top <= innerHeight + 1500) loadNext(); // same zone as the observer below, which fires only on entering it
+          observer.unobserve(status); observer.observe(status); // it fires only when status enters the zone, so make it look again
         },
         onerror: () => { loading = false; page -= 1; status.textContent = 'Network error. Click here to retry.'; },
       });
     }
 
-    new IntersectionObserver((entries) => entries[0].isIntersecting && loadNext(), { rootMargin: '1500px' }).observe(status);
+    const observer = new IntersectionObserver((entries) => entries.at(-1).isIntersecting && loadNext(), { rootMargin: '1500px' });
+    observer.observe(status);
     loadNext();
   }
 })();

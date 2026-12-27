@@ -2,7 +2,7 @@
 
 What was merged or built, one paragraph each, newest first: pull request, DECISIONS numbers, and how it was checked. `NEXT.md` stays short by moving its finished items here.
 
-**Reviews tab keeps loading when reviews are short (2026-12-27, #4):** after 20 one-line reviews the status line could sit below the screen but still inside the 1500px loading zone. The observer fires only when the line enters or leaves that zone, so nothing more loaded. After each page, `loadNext` now checks the same 1500px zone instead of only the screen. New `reviews-check.mjs` tests this in a hidden browser with made-up reviews; it needs a browser, so `scripts/checks.sh` doesn't run it. The fix reaches users with the next release.
+**Reviews tab keeps loading when reviews are short (2026-12-27, #4):** after 20 one-line reviews the status line could sit below the screen but still inside the 1500px loading zone. The observer fires only when the line enters or leaves that zone, so nothing more loaded. After each page the observer now looks again. An empty page in the middle of the list stops and offers a retry, instead of requesting every page after it. New `reviews-check.mjs` tests both in a hidden browser with made-up reviews, and fails on the old code (DECISIONS #15); it needs a browser, so `scripts/checks.sh` doesn't run it. The fix reaches users with the next release.
 
 **Project template added (2026-12-24, #1):** added to an existing project: AGENTS.md, the agents, the docs, TODO.md, `scripts/checks.sh` (it runs `node test.js`) and `checks.yml` (DECISIONS #1 to #9). The GitLab and own-runner files were left out. No change to the userscript.
 
