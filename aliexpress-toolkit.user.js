@@ -280,7 +280,7 @@
           document.getElementById('summary').textContent = `Reviews · ${s.evarageStar || '–'} ★ · ${data.totalNum || 0} reviews`;
           (data.evaViewList || []).forEach(render);
           status.textContent = page >= totalPages ? 'No more reviews.' : 'Loading…';
-          if (status.getBoundingClientRect().top < innerHeight) loadNext(); // fill the screen
+          if (status.getBoundingClientRect().top <= innerHeight + 1500) loadNext(); // same zone as the observer below, which fires only on entering it
         },
         onerror: () => { loading = false; page -= 1; status.textContent = 'Network error. Click here to retry.'; },
       });
