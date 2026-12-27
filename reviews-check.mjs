@@ -1,4 +1,4 @@
-// Reviews-tab check: short made-up reviews must keep loading on scroll, and an empty reply must stop and offer a retry. Runs in a hidden browser and never contacts AliExpress.
+// Reviews-tab check: short made-up reviews must keep loading on scroll, and an empty page must stop, offer a retry, and be skipped if it stays empty. Runs in a hidden browser and never contacts AliExpress.
 // Run with: node reviews-check.mjs [path/to/other.user.js]   (needs Node 22+ and Chrome, Brave or Edge; set CHROME=/path/to/browser to choose)
 // Exit codes: 0 = all reviews loaded, 1 = they did not, 2 = the check itself could not run properly.
 import { spawn } from 'node:child_process';
@@ -23,16 +23,16 @@ try {
   userscript = readFileSync(process.argv[2] || new URL('./aliexpress-toolkit.user.js', import.meta.url), 'utf8');
 } catch (e) { console.error(`Could not read the userscript: ${e.message}`); process.exit(2); }
 
-// Stand-in for AliExpress's review service: 4 pages of 20 one-line reviews. The first reply for page 3 is empty.
+// Stand-in for AliExpress's review service: 5 pages of 20 one-line reviews. Page 3 is empty the first time, page 4 always.
 const STUB = `
 window.pages = [];
 window.first = null;
 window.GM_xmlhttpRequest = (o) => {
   const page = Number(new URL(o.url).searchParams.get('page'));
-  const empty = page === 3 && !pages.includes(3);
+  const empty = page === 4 || (page === 3 && !pages.includes(3));
   pages.push(page);
   const review = { buyerEval: 100, buyerName: 'Test buyer', buyerCountry: 'US', evalDate: '01 Jan 2026', buyerFeedback: 'Works well.' };
-  const responseText = JSON.stringify({ data: { totalPage: 4, totalNum: 80, evaViewList: empty ? [] : Array(20).fill(review) } });
+  const responseText = JSON.stringify({ data: { totalPage: 5, totalNum: 80, evaViewList: empty ? [] : Array(20).fill(review) } });
   // two frames first: a reply that beats the observer's first event would hide the stall
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     o.onload({ responseText });
@@ -46,10 +46,9 @@ const DRIVER = `
   await sleep(1000);
   const scroll = async () => { for (let i = 0; i < 10; i++) { window.scrollTo(0, document.body.scrollHeight); await sleep(300); } };
   await scroll();
-  const beforeRetry = pages.length;
-  document.getElementById('status').click();
-  await scroll();
-  await fetch('/result', { method: 'POST', body: JSON.stringify({ first, pages, beforeRetry, reviews: document.querySelectorAll('.review').length }) });
+  const stops = [];
+  for (let i = 0; i < 2; i++) { stops.push(pages.at(-1)); document.getElementById('status').click(); await scroll(); }
+  await fetch('/result', { method: 'POST', body: JSON.stringify({ first, pages, stops, reviews: document.querySelectorAll('.review').length }) });
 })();
 `;
 
@@ -85,21 +84,21 @@ try {
   proc?.kill('SIGKILL');
   server.close();
   server.closeAllConnections();
-  for (let i = 1; i <= 15; i++) { // Windows keeps the files locked for a moment, and rmSync's own maxRetries doesn't wait for that
+  for (let i = 1; i <= 50; i++) { // Windows can keep the files locked for several seconds, and rmSync's own maxRetries doesn't wait for that
     await sleep(300);
     try { rmSync(profile, { recursive: true, force: true }); break; }
-    catch (e) { if (i === 15) console.error(`Could not delete ${profile}: ${e.message}`); } // must not change the result
+    catch (e) { if (i === 50) console.error(`Could not delete ${profile}: ${e.message}`); } // must not change the result
   }
 }
 
 if (!result) { console.error('No usable result from the browser (it gets 30 seconds)'); process.exit(2); }
-const { first, pages, beforeRetry, reviews } = result;
+const { first, pages, stops, reviews } = result;
 // The old code stalled only with the status line below the screen but inside the 1500px zone, so the check must start there.
 if (!first || first.height < 800 || first.height > 1000 || first.top < first.height || first.top > first.height + 1500) {
   console.error('test setup wrong: after page 1 the status line must be 0 to 1500px below an 800 to 1000px high window. Measured:', first);
   process.exit(2);
 }
-console.log(`Window height: ${first.height}px, reviews shown: ${reviews} of 80, pages requested: ${JSON.stringify(pages)}, before the retry click: ${beforeRetry}`);
-const ok = reviews === 80 && beforeRetry === 3 && JSON.stringify(pages) === '[1,2,3,3,4]';
-console.log(ok ? '✓ Reviews tab keeps loading' : '✗ Reviews tab should load pages 1 and 2, stop at the empty page 3, and load 3 and 4 after the retry click');
+console.log(`Window height: ${first.height}px, reviews shown: ${reviews} of 80, pages requested: ${JSON.stringify(pages)}, stopped at: ${JSON.stringify(stops)}`);
+const ok = reviews === 80 && JSON.stringify(stops) === '[3,4]' && JSON.stringify(pages) === '[1,2,3,3,4,4,5]';
+console.log(ok ? '✓ Reviews tab keeps loading' : '✗ Expected 80 reviews, pages [1,2,3,3,4,4,5] and stops at [3,4]');
 process.exit(ok ? 0 : 1);

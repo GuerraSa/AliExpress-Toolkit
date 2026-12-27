@@ -247,6 +247,7 @@
     let page = 0;
     let totalPages = 1;
     let loading = false;
+    let failedPage = 0; // a page that comes back empty is retried once, then skipped
 
     const imgsHtml = (urls) => (urls && urls.length ? `<div class="imgs">${urls.map((u) => imgUrl(u) && `<a href="${imgUrl(u)}" target="_blank"><img loading="lazy" src="${imgUrl(u)}"></a>`).join('')}</div>` : '');
 
@@ -274,7 +275,7 @@
           loading = false;
           let data;
           try { data = JSON.parse(res.responseText).data; } catch (e) { data = null; }
-          if (!data || (page < data.totalPage && !(data.evaViewList || []).length)) { status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
+          if (!data || (page < data.totalPage && page !== failedPage && !(data.evaViewList || []).length)) { failedPage = page; status.textContent = 'Could not load reviews. Click here to retry.'; page -= 1; return; }
           totalPages = data.totalPage || 0;
           const s = data.productEvaluationStatistic || {};
           document.getElementById('summary').textContent = `Reviews · ${s.evarageStar || '–'} ★ · ${data.totalNum || 0} reviews`;
