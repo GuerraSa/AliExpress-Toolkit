@@ -29,13 +29,14 @@ window.GM_addStyle = (css) => { const s = document.createElement('style'); s.tex
 window.GM_xmlhttpRequest = (o) => fetch(o.url).then((r) => r.text()).then((t) => o.onload({ responseText: t })).catch(o.onerror);
 `;
 const userscript = SHIM + readFileSync(new URL('./aliexpress-toolkit.user.js', import.meta.url), 'utf8');
-const { parseSold } = createRequire(import.meta.url)('./aliexpress-toolkit.user.js'); // the script's own rule, not a copy
+const { parseSold, cardText } = createRequire(import.meta.url)('./aliexpress-toolkit.user.js'); // the script's own rules, not a copy
 
 const CHECKS = [
   ['Search: results load, hide non-products, sort by sold, clean URL', 'https://www.aliexpress.com/w/wholesale-usb-c-cable.html?spm=a2g0o.test', `
     const cl = document.querySelector('#card-list');
-    const sold = ${parseSold};
-    const shown = [...cl.children].filter((c) => !c.hasAttribute('data-aetk-hide') && c.querySelector('a[href]')).sort((a, b) => a.style.order - b.style.order).map((c) => sold(c.textContent));
+    ${parseSold}
+    ${cardText}
+    const shown = [...cl.children].filter((c) => !c.hasAttribute('data-aetk-hide') && c.querySelector('a[href]')).sort((a, b) => a.style.order - b.style.order).map((c) => parseSold(cardText(c)));
     return { 'cards shown': shown.length > 10, 'sorted most-sold first': shown.every((s, i) => i === 0 || shown[i - 1] >= s),
       'all results loaded': !cl.querySelector('[data-aetk-wait]'), 'no bundle links left': !cl.querySelector('a[href*="BundleDeals"]'), 'URL cleaned': !location.search.includes('spm') };`],
   ['Product: variant picture, split layout, reviews button, text-first description', 'https://www.aliexpress.com/item/1005006505041416.html', `

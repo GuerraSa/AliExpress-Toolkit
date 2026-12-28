@@ -53,9 +53,14 @@
   // "10,000+ sold" -> 10000, "100K+ sold" -> 100000, no sold text -> 0.
   // shortcut: English number format only, extend if other site languages are used.
   function parseSold(text) {
-    const m = text.match(/([\d.,]+)\s*([KkMm]?)\+?\s*sold/);
+    const m = text.match(/(\d[\d.,]*)\s*(?:([KkMm])\s*)?(?:\+\s*)?sold/);
     if (!m) return 0;
-    return parseFloat(m[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1);
+    return parseFloat(m[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6 }[(m[2] || '').toLowerCase()] || 1);
+  }
+
+  // All text in a card, with a space between pieces: textContent would join "4.8" and "1,000+ sold" into one number.
+  function cardText(node) {
+    return node.nodeType === 3 ? node.data : [...node.childNodes].map(cardText).join(' ');
   }
 
   // A result is off-topic when its title is missing any search word (3+ letters, plural ignored).
@@ -67,7 +72,7 @@
   }
 
   if (typeof window === 'undefined') {
-    module.exports = { cleanUrl, bundleTarget, parseSold, isOffTopic };
+    module.exports = { cleanUrl, bundleTarget, parseSold, cardText, isOffTopic };
     return;
   }
 
@@ -156,7 +161,7 @@
       const hide = !realProduct || (offTopic && query && isOffTopic(title, query));
       if (hide) el.setAttribute('data-aetk-hide', '');
       else el.removeAttribute('data-aetk-hide');
-      return { el, sold: parseSold(el.textContent) };
+      return { el, sold: parseSold(cardText(el)) };
     });
     // Reorder visually with CSS "order" — the page itself is never reloaded or rebuilt.
     cards.filter(Boolean).sort((a, b) => b.sold - a.sold).forEach((c, i) => { c.el.style.order = i; });
