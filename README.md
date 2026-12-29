@@ -58,11 +58,18 @@ node live-check.mjs
 
 It visits about five pages per run. Running it many times in a row makes AliExpress ask for a robot check; the check then reports those pages as skipped. Wait an hour and try again.
 
-To release a new version, bump `@version` in the script header, commit, then push a matching tag:
+To release a new version:
 
-```sh
-git tag v1.0.1 && git push origin v1.0.1
-```
+1. Bump `@version` in the script header, in a pull request, and merge it once its checks pass.
+2. Get the owner's OK: a pushed tag publishes the release, and Tampermonkey installs it on its own.
+3. Tag the merged commit on `main` with the matching version:
+
+   ```sh
+   git switch main
+   git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
 
 GitHub Actions checks the tag matches `@version`, runs the self-test, and publishes the release with the script attached.
 

@@ -1,18 +1,16 @@
-# CI: checks, rules, runners
+# CI: checks and rules
 
 How a change gets checked and reaches `main` (DECISIONS #1 to #7, and #9).
 
-**Where checks run (DECISIONS #9):** on a runner on your own machine (`RUNNER`), on GitLab, or both; GitHub's machines are the fallback. When no CI can start for a pull request's head commit, run `scripts/checks.sh --install` (and `scripts/slow-checks.sh --install`, if any) in a fresh worktree of that commit (`git worktree add <scratch folder> <commit>`), so no installed dependency or build output carries over; exit 0 counts, and the pull request says which commit and that it ran locally. GitHub not starting a job shows as a failed `checks` job with no steps; its annotation says why (`gh api repos/GuerraSa/AliExpress-Toolkit/check-runs/<id>/annotations --jq '.[].message'`). The `gh` commands need the GitHub CLI signed in as the repo's owner; in Claude Code, type them with `!` in front.
+**Where checks run:** on GitHub's machines and on GitLab. When no CI can start for a pull request's head commit (DECISIONS #9), run `scripts/checks.sh --install` (and `scripts/slow-checks.sh --install`, if any) in a fresh worktree of that commit (`git worktree add <scratch folder> <commit>`), so no installed dependency or build output carries over; exit 0 counts, and the pull request says which commit and that it ran locally. GitHub not starting a job shows as a failed `checks` job with no steps; its annotation says why (`gh api repos/GuerraSa/AliExpress-Toolkit/check-runs/<id>/annotations --jq '.[].message'`). The `gh` commands need the GitHub CLI signed in as the repo's owner; in Claude Code, type them with `!` in front.
 
-**This repo is public.** Its checks run on GitHub's machines. Never connect a runner on your own machine to it: anyone's pull request could run code there.
-
-**This repo:** the `checks` workflow runs on GitHub's machines, and `.gitlab-ci.yml` runs the same script on GitLab (`frk4/aliexpress-toolkit`). It is public, so it never gets a runner on the owner's PC.
+**This repo is public.** The `checks` workflow runs on GitHub's machines, and `.gitlab-ci.yml` runs the same script on GitLab (`frk4/aliexpress-toolkit`). Never connect a runner on your own machine to it, and never set the `RUNNER` variable: anyone's pull request could run code there. The runner in DECISIONS #6 is for private repos and isn't used here.
 
 ## What runs where
 
 | What | Where | When |
 |---|---|---|
-| `scripts/checks.sh` (lint, typecheck, tests) | GitHub Actions, `checks.yml`: your own machine with `RUNNER` set, else GitHub's; skipped with `CHECKS_ON=gitlab` | every push, except docs-only ones |
+| `scripts/checks.sh` (lint, typecheck, tests) | GitHub Actions, `checks.yml`, on GitHub's machines; skipped with `CHECKS_ON=gitlab` | every push, except docs-only ones |
 | `scripts/checks.sh` | GitLab, once connected | every push |
 | `scripts/slow-checks.sh`, if the project has one | GitHub with the rest; GitLab with `SLOW_ON=gitlab` | pushes that change code |
 | GitLab's `ready` job | GitLab, if set up | every push: gives every commit a status a ruleset can require |
@@ -21,44 +19,8 @@ Usual times (fill in after the first runs, for `ci-watch` to spot a stuck step):
 
 ## Set up GitHub, once
 
-1. The repo is public: skip the runner section below.
-2. `scripts/setup-github.sh`: applies the ruleset in `.github/rulesets/main.json` to `main` (no deletion, no force push, pull requests only, no bypass). Run it again after changing that file: it updates the ruleset in place.
-3. Optional, once GitLab is set up (below): add GitLab's status as required in the ruleset (`.github/rulesets/main.json`, the commented part in `scripts/setup-github.sh`). **Never require the `checks` job itself**: docs-only pushes skip it, and their pull requests would wait forever.
-
-## A runner on your own machine
-
-GitHub's machines count against the month's minutes. A **self-hosted runner** runs the same workflow on your PC, free, and GitHub shows the results as before (DECISIONS #6). On Windows it lives in **a WSL distro of its own, `ci-runner`**, so a job can't reach Windows, your other distros, their disks or their Docker:
-
-- `/etc/wsl.conf` (`deploy/ci-runner/wsl.conf`) turns off Windows programs, the Windows drives and **systemd**. A distro running systemd clears, when it stops, the list every distro shares of which programs Linux can run, and with it the Windows one: your main distro then can't run `powershell.exe` or `wsl.exe` until `wsl -d <main distro> -u root -e systemctl restart systemd-binfmt`.
-- The user `ci` has no `sudo`, and Docker is **rootless**, so a job can't become root.
-- `ci-start.sh` (`deploy/ci-runner/`) starts Docker with `setsid -f` (started in the session that runs the script, containers lose their network when that session ends), then the runner, restarted if it stops, and stops the runner if Docker goes.
-
-**Build it**, as root in `ci-runner` unless it says otherwise:
-
-1. In PowerShell: `wsl --install Ubuntu-24.04 --name ci-runner --no-launch --web-download`. Its first start runs systemd: until step 5, run things with `wsl -d ci-runner …` in PowerShell, not from WSL.
-2. `useradd -m -s /bin/bash ci`; copy in `deploy/ci-runner/wsl.conf` as `/etc/wsl.conf`; `systemctl mask systemd-binfmt.service`; `apt-get install uidmap dbus-user-session slirp4netns git curl ca-certificates unzip iptables`, plus what `scripts/checks.sh` needs that the workflow doesn't install (the workflow's `setup-*` steps bring Node, Python and Java). An Android project also needs `openjdk-17-jdk-headless` in that list (`sdkmanager` runs on Java) and the Android SDK, as `ci`: the command-line tools (developer.android.com, "Command line tools only") unzipped to `/home/ci/android-sdk/cmdline-tools/latest`, then, from its `bin/`, `./sdkmanager --licenses` and the platform and build-tools the project compiles against; without it every run fails with "SDK location not found".
-3. Docker's apt repository for Ubuntu (`download.docker.com/linux/ubuntu`, `noble`), then `apt-get install docker-ce docker-ce-cli containerd.io docker-ce-rootless-extras docker-buildx-plugin docker-compose-plugin`.
-4. Anything a job needs as root, once (browser libraries for Playwright: `npx playwright@<version> install-deps`).
-5. In PowerShell: `wsl --terminate ci-runner`, then `wsl -d <main distro> -u root -e systemctl restart systemd-binfmt`. From now on `ci-runner` starts and stops without touching the main distro.
-6. As `ci`: copy in `deploy/ci-runner/ci-start.sh` as `/home/ci/ci-start.sh` (`chmod 700`), download the runner (`github.com/actions/runner` releases, checksum from the release notes) into `~/actions-runner`, then
-   `./config.sh --unattended --url https://github.com/GuerraSa/AliExpress-Toolkit --token TOKEN --name <PC name>-ci --labels ci-runner --work _work`
-   (the token from `gh api -X POST repos/GuerraSa/AliExpress-Toolkit/actions/runners/registration-token --jq .token` in the main distro), and add `DOCKER_HOST=unix:///run/user/1000/docker.sock` and `XDG_RUNTIME_DIR=/run/user/1000` to `~/actions-runner/.env` (an Android project: `ANDROID_HOME=/home/ci/android-sdk` too).
-7. Pick it: `gh variable set RUNNER --body ci-runner`.
-8. Windows starts it when you sign in, in PowerShell:
-
-```
-$a = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d ci-runner -u ci -e /home/ci/ci-start.sh"
-$t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName "CI runner (AliExpress-Toolkit)" -Action $a -Trigger $t -Settings $s
-```
-
-A runner serves one repo. For a second repo on the same PC, register a second runner in its own folder (`~/actions-runner-<repo>`) and start it from a copy of `ci-start.sh`, or move the repos under a GitHub organization and register one runner for all of them.
-
-- **Status:** `gh api repos/GuerraSa/AliExpress-Toolkit/actions/runners --jq '.runners[] | .name + ": " + .status'`.
-- **Back to GitHub's machines** (the PC will be off a while): `gh variable delete RUNNER`. A run waiting for an offline runner waits up to a day.
-- **Logs:** in `ci-runner`, `~/runner-actions-runner.log` (the script's lines and the runner's output, UTC; one per runner folder) and `~/dockerd.log`; the runner's own in `~/actions-runner/_diag/`.
-- **Never use it on a public repo.**
+1. `scripts/setup-github.sh`: applies the ruleset in `.github/rulesets/main.json` to `main` (no deletion, no force push, pull requests only, no bypass). Run it again after changing that file: it updates the ruleset in place.
+2. Optional, once GitLab is set up (below): require GitLab's status by giving its name (step 5 there) as the argument, `scripts/setup-github.sh ci/gitlab/gitlab.com`. Give it on every run: a run without it takes the requirement out again. **Never require the `checks` job itself**: docs-only pushes skip it, and their pull requests would wait forever.
 
 ## GitLab
 

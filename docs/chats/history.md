@@ -2,6 +2,8 @@
 
 What was merged or built, one paragraph each, newest first: pull request, DECISIONS numbers, and how it was checked. `NEXT.md` stays short by moving its finished items here.
 
+**CI and release documents match this repo (2026-12-28, documents only, no script change):** `docs/CI.md` no longer explains how to set up a runner on your own machine, which this public repo must never have, and names `setup-github.sh`'s argument. The README's release steps now include the pull request and the owner's OK. The comment in `checks.yml` no longer points to the removed section; `.claude/agents/ci-watch.md` still does (the edit was refused). Checked by searching the files; `scripts/checks.sh`, run by aihub, passed.
+
 **v1.1.2, reviews tab keeps loading when reviews are short (2026-12-27, #4 and #5):** after 20 one-line reviews the status line could sit below the screen but still inside the 1500px loading zone. The observer fires only when the line enters or leaves that zone, so nothing more loaded. After each page the observer now looks again. An empty page in the middle of the list stops and offers a retry, and is skipped if it stays empty, instead of requesting every page after it. New `reviews-check.mjs` tests both in a hidden browser with made-up reviews, and fails on the old code (DECISIONS #15); it needs a browser, so `scripts/checks.sh` doesn't run it. Not tried on the live site.
 
 **Project template added (2026-12-24, #1):** added to an existing project: AGENTS.md, the agents, the docs, TODO.md, `scripts/checks.sh` (it runs `node test.js`) and `checks.yml` (DECISIONS #1 to #9). The GitLab and own-runner files were left out. No change to the userscript.
