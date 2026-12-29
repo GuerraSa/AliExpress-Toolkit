@@ -1,6 +1,6 @@
 // Run with: node test.js
 const assert = require('assert');
-const { cleanUrl, bundleTarget, parseSold, isOffTopic } = require('./aliexpress-toolkit.user.js');
+const { cleanUrl, bundleTarget, parseSold, cardText, isOffTopic } = require('./aliexpress-toolkit.user.js');
 
 // Product URLs keep only the variant, pulled from pdp_npi when needed.
 assert.strictEqual(
@@ -21,6 +21,14 @@ assert.strictEqual(parseSold('100K+ sold'), 100000);
 assert.strictEqual(parseSold('1.5K sold'), 1500);
 assert.strictEqual(parseSold('754 sold'), 754);
 assert.strictEqual(parseSold('no sales yet'), 0);
+assert.strictEqual(parseSold('Free returns. sold by a local shop'), 0); // not NaN, which would break the whole sort
+// A card's texts sit in separate elements; the number before the sold count must not run into it.
+const el = (...kids) => ({ nodeType: 1, childNodes: kids.map((k) => (typeof k === 'string' ? { nodeType: 3, data: k } : k)) });
+assert.strictEqual(parseSold(cardText(el(el('4.8'), el('1,000+ sold')))), 1000);
+assert.strictEqual(parseSold(cardText(el(el('10K'), el('+ sold')))), 10000);
+assert.strictEqual(parseSold(cardText(el(el('4.8'), el(el('10K'), el('+ sold'))))), 10000);
+assert.strictEqual(parseSold(cardText(el(el('4.8'), el('1', ',', '000', '+ sold')))), 1000); // pieces of one element stay together
+assert.strictEqual(parseSold(cardText(el('4.8', el('1,000+ sold')))), 1000);
 
 assert.strictEqual(isOffTopic('UGREEN USB Type C To USB C Cable', 'usb c cables'), false);
 assert.strictEqual(isOffTopic('Phone case for iPhone', 'usb c cable'), true);
