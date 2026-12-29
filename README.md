@@ -65,10 +65,7 @@ To release a new version:
 3. Tag the merged commit on `main` with the matching version:
 
    ```sh
-   git switch main
-   git pull
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
+   git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z
    ```
 
 GitHub Actions checks the tag matches `@version`, runs the self-test, and publishes the release with the script attached.
