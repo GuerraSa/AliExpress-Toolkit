@@ -29,7 +29,7 @@ Repeat until the exit code is not 124 (each wait stays under 3 minutes: the Bash
 
 Judge progress by the jobs, not the run: the run reads `queued` while any job waits. Check with `gh run view <id> --json jobs --jq '.jobs[] | [.name, .status, .startedAt] | @tsv'`.
 
-Every job still `queued` after 5 minutes: the repo may use a self-hosted runner (`gh variable list` shows `RUNNER`). Check it with `gh api "repos/{owner}/{repo}/actions/runners" --jq '.runners[] | .name + ": " + .status + (if .busy then " (busy)" else "" end)'`. `online (busy)`: it's running another job, keep waiting. `offline`: report that and stop (docs/CI.md, "A runner on your own machine").
+Every job still `queued` after 5 minutes: report that and stop. This repo uses GitHub's machines only (docs/CI.md).
 
 A step is probably stuck when it has run three times its usual time (docs/CI.md lists the usual times, if measured). See when each step started with `gh api "repos/{owner}/{repo}/actions/jobs/<job id>" --jq '.steps[] | [.name, .status, .started_at] | @tsv'`. Report a stuck step with its start time, and stop. Don't cancel it.
 
