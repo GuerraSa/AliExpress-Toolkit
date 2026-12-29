@@ -64,11 +64,13 @@
   }
 
   // A result is off-topic when its title is missing any search word (3+ letters, plural ignored).
+  // shortcut: "potatoes", "buses" and "knives" only lose the "s", add their endings if a real search needs them.
   function isOffTopic(title, query) {
     const t = title.toLowerCase().replace(/[^a-z0-9]/g, '');
     return query.toLowerCase().split(/[^a-z0-9]+/)
       .filter((w) => w.length > 2)
-      .some((w) => !t.includes(w.replace(/s$/, '')));
+      .some((w) => !t.includes(w.replace(/(ch|sh|ss|ns|x|z)es$|s$/, '$1'))
+        && !t.includes(w.replace(/(..)ies$/, '$1y'))); // "-ies" may be "-y"; a singular "-ie" never is
   }
 
   if (typeof window === 'undefined') {

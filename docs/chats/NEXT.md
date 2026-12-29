@@ -4,7 +4,7 @@ Last updated: 2026-12-28. **Where we are:** v1.1.2 is the latest version, releas
 
 **Next:**
 
-1. The first item in `TODO.md`: plurals in the off-topic filter.
+1. The first open item in `TODO.md`.
 2. Phase 1 in `docs/ROADMAP.md`.
 
 How we got here, newest first: `docs/chats/history.md`, and each chat's report in `docs/chats/`.
