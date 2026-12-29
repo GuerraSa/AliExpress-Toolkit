@@ -8,3 +8,6 @@ Small open items: bugs and requests that aren't in a phase of `docs/ROADMAP.md` 
 - [ ] Read the sold count apart from the number before it
   Where: aliexpress-toolkit.user.js:55 (`parseSold`), called at line 159 with the card's whole text joined without spaces. If a rating or price sits right before the count, "4.8" + "1,000+ sold" is read as 4.81 sold and the card sorts last. Reproduced with that text in Node; not checked whether real cards have that order, and `live-check.mjs` can't tell because it uses the same function.
   Done when: a card whose texts are "4.8" and "1,000+ sold" counts as 1000, with a test, and the existing cases still pass.
+- [ ] Take the personal runner out of the workflow and the agent rules
+  Where: .github/workflows/checks.yml:19 (`runs-on` still obeys the `RUNNER` variable, and only a comment says never to set it), "Before merging a pull request" in AGENTS.md and .github/pull_request_template.md:7 (both still name the owner's machine as a place for checks). This repo is public, so it must never have one (`docs/CI.md`).
+  Done when: `checks.yml` runs on `ubuntu-latest` whatever the variables say, the other two name only GitHub and GitLab, and `docs/DECISIONS.md` has an entry that says #6 isn't used here.
