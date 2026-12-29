@@ -33,5 +33,19 @@ assert.strictEqual(parseSold(cardText(el('4.8', el('1,000+ sold')))), 1000);
 assert.strictEqual(isOffTopic('UGREEN USB Type C To USB C Cable', 'usb c cables'), false);
 assert.strictEqual(isOffTopic('Phone case for iPhone', 'usb c cable'), true);
 assert.strictEqual(isOffTopic('Anything', 'ab'), false); // nothing to match against
+// Plurals: "-es" and "-ies" too, without cutting "es" from every word.
+assert.strictEqual(isOffTopic('Smart Watch for Men', 'watches'), false);
+assert.strictEqual(isOffTopic('Macro Lens for Phone', 'lenses'), false);
+assert.strictEqual(isOffTopic('AA Battery 1.5V', 'batteries'), false);
+assert.strictEqual(isOffTopic('AA Batteries 4pcs', 'batteries'), false);
+assert.strictEqual(isOffTopic('Phone case', 'cases'), false);
+assert.strictEqual(isOffTopic('Shop light', 'shoes'), true);
+// A short stem must not be cut to letters found inside other words.
+assert.strictEqual(isOffTopic('Amazing LED Lamp', 'mazes'), true);
+assert.strictEqual(isOffTopic('Phone Case Pro Max', 'axes'), true);
+assert.strictEqual(isOffTopic('Washing Machine Cover', 'aches'), true);
+assert.strictEqual(isOffTopic('Storage Box', 'boxes'), false);
+assert.strictEqual(isOffTopic('USB Type C Cable', 'ties'), true);
+assert.strictEqual(isOffTopic('Indy Racing Poster', 'indie'), true); // only "-ies" tries "-y"
 
 console.log('all tests passed');
