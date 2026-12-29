@@ -58,9 +58,9 @@
     return parseFloat(m[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6 }[(m[2] || '').toLowerCase()] || 1);
   }
 
-  // All text in a card, with a space between pieces: textContent would join "4.8" and "1,000+ sold" into one number.
+  // All text in a card, with spaces around each element's: textContent would join "4.8" and "1,000+ sold" into one number.
   function cardText(node) {
-    return node.nodeType === 3 ? node.data : [...node.childNodes].map(cardText).join(' ');
+    return node.nodeType === 3 ? node.data : ` ${[...node.childNodes].map(cardText).join('')} `;
   }
 
   // A result is off-topic when its title is missing any search word (3+ letters, plural ignored).

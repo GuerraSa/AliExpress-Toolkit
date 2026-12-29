@@ -27,6 +27,8 @@ const el = (...kids) => ({ nodeType: 1, childNodes: kids.map((k) => (typeof k ==
 assert.strictEqual(parseSold(cardText(el(el('4.8'), el('1,000+ sold')))), 1000);
 assert.strictEqual(parseSold(cardText(el(el('10K'), el('+ sold')))), 10000);
 assert.strictEqual(parseSold(cardText(el(el('4.8'), el(el('10K'), el('+ sold'))))), 10000);
+assert.strictEqual(parseSold(cardText(el(el('4.8'), el('1', ',', '000', '+ sold')))), 1000); // pieces of one element stay together
+assert.strictEqual(parseSold(cardText(el('4.8', el('1,000+ sold')))), 1000);
 
 assert.strictEqual(isOffTopic('UGREEN USB Type C To USB C Cable', 'usb c cables'), false);
 assert.strictEqual(isOffTopic('Phone case for iPhone', 'usb c cable'), true);
