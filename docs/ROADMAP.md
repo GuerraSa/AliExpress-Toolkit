@@ -18,7 +18,8 @@ Phases in order. Build only what the current phase needs. Tick an item when it's
 - [x] `scripts/checks.sh` runs the project's checks (`node test.js`)
 - [x] The branch `adopt-template` is merged into `main`
 - [x] The ruleset is on (`scripts/setup-github.sh`, DECISIONS #2): `main` takes pull requests only
-- [ ] CI passes on a pull request (`docs/CI.md`)
+- [x] CI passes on a pull request (`docs/CI.md`)
+  - 2026-12-27: pull request #4 went through both reviews, passed CI on GitHub and GitLab, and was merged
 
 **Done when:** a pull request goes through both reviews and CI and is merged.
 
