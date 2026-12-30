@@ -55,6 +55,7 @@ To check the script still works on real AliExpress pages (search, product page, 
 
 ```sh
 node live-check.mjs
+node live-check.mjs search   # only the search page: a check's first word
 ```
 
 It visits about five pages per run. Running it many times in a row makes AliExpress ask for a robot check; the check then reports those pages as skipped. Wait an hour and try again.

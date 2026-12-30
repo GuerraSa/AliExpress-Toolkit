@@ -1,5 +1,6 @@
 // Live check: runs the userscript on real AliExpress pages in a hidden Chrome and reports what works.
 // Run with: node live-check.mjs   (needs Node 22+ and Chrome, Brave or Edge; set CHROME=/path/to/browser to choose)
+// One page only: node live-check.mjs search   (the first word of a check's name)
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -57,7 +58,15 @@ const CHECKS = [
       }
       return false;
     });
-    return { 'cards shown': shown.length > 10, 'sorted most-sold first': shown.every((s, i) => i === 0 || shown[i - 1] >= s),
+    // What cuts the first title off: it and the boxes around it.
+    const why = [];
+    for (let p = clipped[0]; p && p !== cl; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      why.push([p.tagName + '.' + p.className, 'display ' + s.display, 'overflow ' + s.overflow, 'height ' + s.height, 'max ' + s.maxHeight, 'line ' + s.lineHeight,
+        'font ' + s.fontSize, 'clamp ' + s.webkitLineClamp, 'shown ' + p.clientWidth + 'x' + p.clientHeight, 'needs ' + p.scrollWidth + 'x' + p.scrollHeight].join(', '));
+    }
+    for (let i = 0; i < 20 && location.search.includes('spm'); i++) await sleep(1000); // cleaned 3 seconds after the page has loaded, which can be slow
+    return { why, 'cards shown': shown.length > 10, 'sorted most-sold first': shown.every((s, i) => i === 0 || shown[i - 1] >= s),
       [clipped.length + ' of ' + titles.length + ' visible titles cut off']: titles.length > 0 && clipped.length === 0,
       'all results loaded': !cl.querySelector('[data-aetk-wait]'), 'no bundle links left': !cl.querySelector('a[href*="BundleDeals"]'), 'URL cleaned': !location.search.includes('spm') };`],
   ['Product: variant picture, split layout, reviews button, text-first description', 'https://www.aliexpress.com/item/1005006505041416.html', `
@@ -85,13 +94,16 @@ const CHECKS = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 let skipped = 0;
-for (const [name, url, body] of CHECKS) {
+const only = process.argv[2]?.toLowerCase();
+const checks = CHECKS.filter(([name]) => !only || name.toLowerCase().split(/\W/)[0] === only);
+if (!checks.length) { console.error(`No check starts with "${only}"`); process.exit(1); }
+for (const [name, url, body] of checks) {
   const profile = mkdtempSync(join(tmpdir(), 'aetk-'));
   const port = 9300 + Math.floor(Math.random() * 500);
   const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1440,1800', 'about:blank'], { stdio: 'ignore' });
   try {
     let targets;
-    for (let i = 0; i < 50 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(200); } }
+    for (let i = 0; i < 50 && !targets?.some((t) => t.type === 'page'); i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { /* not up yet */ } await sleep(200); }
     const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
     await new Promise((r) => { ws.onopen = r; });
     let id = 0; const waiting = {};
@@ -108,7 +120,9 @@ for (const [name, url, body] of CHECKS) {
     console.log(`\n${name}`);
     if (results && results.robotCheck) { skipped++; console.log('  – skipped: AliExpress asked for a robot check. Wait an hour (or solve it once in your browser) and retry.'); }
     else if (!results) { failed++; console.log('  ✗ check crashed:', res.result.exceptionDetails?.exception?.description || 'no result'); }
-    else for (const [what, ok] of Object.entries(results)) { if (!ok) failed++; console.log(`  ${ok ? '✓' : '✗'} ${what}`); }
+    else for (const [what, ok] of Object.entries(results)) {
+      if (what === 'why') { for (const line of ok) console.log(`    ${line}`); continue; }
+      if (!ok) failed++; console.log(`  ${ok ? '✓' : '✗'} ${what}`); }
     ws.close();
   } finally { proc.kill('SIGKILL'); await sleep(300); rmSync(profile, { recursive: true, force: true }); }
 }
