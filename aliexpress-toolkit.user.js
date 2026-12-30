@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AliExpress Toolkit
 // @namespace    https://github.com/GuerraSa/AliExpress-Toolkit
-// @version      1.1.2
+// @version      1.2.0
 // @description  Cleaner AliExpress: real products only, sorted by sold count, clean URLs, bundle-page redirect, text-first descriptions, side-by-side reviews, and a full reviews tab with infinite scroll.
 // @author       GuerraSa
 // @match        *://*.aliexpress.com/*
