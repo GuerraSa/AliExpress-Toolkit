@@ -24,7 +24,8 @@ Phases in order. Build only what the current phase needs. Tick an item when it's
 **Done when:** a pull request goes through both reviews and CI and is merged.
 
 ## Phase 1 — Nice-to-haves that need no sign-in
-- [ ] Full product names in search results
+- [x] Full product names in search results (v1.2.0)
+  - 2026-12-30, #10
 - [ ] The filter with 4 states: All products, Hide bundles, Show only bundles, Hide Choice
 - [ ] Product images without zoom, so they can be copied and saved
 - [ ] Unimportant parts of the page made smaller (the owner says which)
