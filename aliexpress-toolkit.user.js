@@ -101,7 +101,8 @@
     /* not-yet-loaded results: flat and first, so AliExpress sees them on screen and loads them all now */
     [data-aetk-wait] { order: -1 !important; height: 0 !important; overflow: hidden; }
     /* Let search titles grow with the text, even for long model numbers. */
-    #card-list h3 {
+    /* The box around a title has a two-line limit of its own, which shortens the title inside it. */
+    #card-list h3, #card-list :has(> h3) {
       display: block !important; white-space: normal !important; overflow-wrap: anywhere !important;
       -webkit-line-clamp: none !important; line-clamp: none !important;
       height: auto !important; max-height: none !important; overflow: visible !important;
