@@ -13,6 +13,7 @@ Tampermonkey checks this link for updates automatically, so new releases install
 ## Features
 
 ### Search results
+- **Full product names.** Long titles wrap onto extra lines so you can read the whole name without opening the product page.
 - **Real products only.** Cards that aren't a normal product are hidden: "Max Combo", SuperDeals, free-gift offers and similar promo cards.
 - **Bundle deals become normal products.** "Bundle deals" cards link straight to the product page instead of the bundle page.
 - **Sorted by sold count.** The most-sold items come first. Only the order on screen changes; the page never reloads.
@@ -54,6 +55,7 @@ To check the script still works on real AliExpress pages (search, product page, 
 
 ```sh
 node live-check.mjs
+node live-check.mjs search   # only the search page: a check's first word
 ```
 
 It visits about five pages per run. Running it many times in a row makes AliExpress ask for a robot check; the check then reports those pages as skipped. Wait an hour and try again.

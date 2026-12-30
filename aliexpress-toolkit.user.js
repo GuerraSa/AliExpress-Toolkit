@@ -100,6 +100,14 @@
     [data-aetk-hide] { display: none !important; }
     /* not-yet-loaded results: flat and first, so AliExpress sees them on screen and loads them all now */
     [data-aetk-wait] { order: -1 !important; height: 0 !important; overflow: hidden; }
+    /* Let search titles grow with the text, even for long model numbers. The box around a title has a two-line
+       limit of its own. No "display" here: it would show cards that this script or AliExpress has hidden. */
+    #card-list h3, #card-list :not([data-aetk-wait]):has(> h3) {
+      white-space: normal !important; overflow-wrap: anywhere !important;
+      -webkit-line-clamp: none !important; line-clamp: none !important;
+      height: auto !important; max-height: none !important; overflow: visible !important;
+    }
+    #card-list h3 { display: block !important; }
 
     /* product page: description + specs on the left, reviews on the right */
     .pdp-body-top-left { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; column-gap: 24px; align-items: start; }
