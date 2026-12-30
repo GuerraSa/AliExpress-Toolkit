@@ -37,7 +37,28 @@ const CHECKS = [
     ${parseSold}
     ${cardText}
     const shown = [...cl.children].filter((c) => !c.hasAttribute('data-aetk-hide') && c.querySelector('a[href]')).sort((a, b) => a.style.order - b.style.order).map((c) => parseSold(cardText(c)));
+    const titles = [...cl.querySelectorAll('h3')].filter((t) => t.textContent.trim() &&
+      t.offsetWidth && t.offsetHeight && t.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    const clipped = titles.filter((t) => {
+      if (t.scrollWidth > t.clientWidth || t.scrollHeight > t.clientHeight) return true;
+      // Compare text lines with each clipping ancestor, including cards below the fold.
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const lines = [...range.getClientRects()];
+      for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) {
+        const { overflowX, overflowY, display } = getComputedStyle(p);
+        if (display === 'inline' || (overflowX === 'visible' && overflowY === 'visible')) continue;
+        const box = p.getBoundingClientRect();
+        const left = box.left + p.clientLeft, top = box.top + p.clientTop;
+        // Client dimensions round to whole pixels.
+        if (lines.some((r) =>
+          (overflowX !== 'visible' && (r.left < left - 1 || r.right > left + p.clientWidth + 1)) ||
+          (overflowY !== 'visible' && (r.top < top - 1 || r.bottom > top + p.clientHeight + 1)))) return true;
+      }
+      return false;
+    });
     return { 'cards shown': shown.length > 10, 'sorted most-sold first': shown.every((s, i) => i === 0 || shown[i - 1] >= s),
+      [clipped.length + ' of ' + titles.length + ' visible titles cut off']: titles.length > 0 && clipped.length === 0,
       'all results loaded': !cl.querySelector('[data-aetk-wait]'), 'no bundle links left': !cl.querySelector('a[href*="BundleDeals"]'), 'URL cleaned': !location.search.includes('spm') };`],
   ['Product: variant picture, split layout, reviews button, text-first description', 'https://www.aliexpress.com/item/1005006505041416.html', `
     document.querySelector('#nav-description').scrollIntoView(); await sleep(6000);

@@ -13,6 +13,7 @@ Tampermonkey checks this link for updates automatically, so new releases install
 ## Features
 
 ### Search results
+- **Full product names.** Long titles wrap onto extra lines so you can read the whole name without opening the product page.
 - **Real products only.** Cards that aren't a normal product are hidden: "Max Combo", SuperDeals, free-gift offers and similar promo cards.
 - **Bundle deals become normal products.** "Bundle deals" cards link straight to the product page instead of the bundle page.
 - **Sorted by sold count.** The most-sold items come first. Only the order on screen changes; the page never reloads.
